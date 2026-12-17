@@ -12,6 +12,7 @@ app.get('/gallery', (req, res) => res.redirect('/'))
 app.get('/events', (req, res) => res.redirect('/'))
 app.get('/more', (req, res) => res.redirect('/'))
 app.get('/about', (req, res) => res.redirect('/'))
+app.get('/sobriety', (req, res) => res.redirect('/'))
 app.get('/contact', (req, res) => res.redirect('/'))
 
 app.listen(8080);

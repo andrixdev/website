@@ -1,0 +1,348 @@
+// main: "./main.less"
+
+// Swatch colors of the stream legend and tooltip, same as the donut slices
+.category-backgrounds() {
+	&.category-data { background: var(--blue-50); }
+	&.category-consumption { background: var(--yellow-50); }
+	&.category-water { background: var(--indigo-50); }
+	&.category-transport-gasoline { background: var(--purple-50); }
+	&.category-transport-kerosene { background: var(--purpler-50); }
+	&.category-transport-train { background: var(--purplest-50); }
+	&.category-ai { background: var(--red-50); }
+}
+
+#sobriety {
+	@toggle-color: var(--vimeo-blue);
+
+	.sobriety-content {
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 60px 25px 70px;
+		font-family: Outfit, serif;
+
+		p {
+			text-align: center;
+		}
+	}
+
+	.sobriety-intro {
+		max-width: 700px;
+		margin: 0 auto 2em;
+		color: var(--mid-grey);
+	}
+
+	// Leaf totals, styled like the /about overview (.carbon-total-* in about.less)
+	.sobriety-globals {
+		display: flex;
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 0 90px;
+
+		.carbon-total-footprint { margin: 10px 0 40px; }
+		.carbon-total-unit { font-size: .75rem; line-height: 1.3; text-align: center; }
+	}
+
+	// Bigger version of the site's .radios, filled with cyan when active
+	.radios {
+		margin: 0 0 45px;
+		flex-wrap: wrap;
+		gap: 12px 0;
+
+		.radio {
+			font: inherit;
+			font-size: 1.1rem;
+			padding: .5em 1.3em;
+			color: var(--text-color);
+			background: none;
+			border: solid 1px var(--blue-50);
+			opacity: 1;
+			transition: background 200ms ease-in-out, color 200ms ease-in-out;
+
+			&:hover { background: var(--blue-15); }
+
+			&.active {
+				background: @toggle-color;
+				border-color: @toggle-color;
+				color: var(--blue-02);
+				box-shadow: 0 0 12px hsla(195, 83%, 51%, .4);
+			}
+		}
+	}
+
+	// Stacked above the kg eqCO2 / Share switch
+	.radios.sobriety-view-switch-stream { margin-bottom: 15px; }
+
+	// Sub-toggle of the kg eqCO2 stream view
+	.sobriety-log-toggle-row {
+		display: flex;
+		justify-content: center;
+		margin: -30px 0 30px;
+	}
+
+	.sobriety-log-toggle {
+		font: inherit;
+		font-size: .95rem;
+		color: var(--mid-grey);
+		background: none;
+		border: none;
+		cursor: pointer;
+		padding: .3em .6em;
+		visibility: hidden;
+
+		&.available { visibility: visible; }
+		&:hover { color: var(--text-color); }
+
+		.fa { font-size: 1.3em; vertical-align: -0.12em; margin-right: .2em; }
+
+		&.active {
+			color: var(--text-color);
+			.fa { color: @toggle-color; }
+		}
+	}
+
+	.sobriety-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		gap: 35px 25px;
+		margin-bottom: 20px;
+	}
+
+	.sobriety-card {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+
+		p { margin: 0; }
+
+		.sobriety-card-title {
+			font-size: 1.05rem;
+			text-transform: capitalize;
+		}
+
+		.sobriety-card-subtitle {
+			font-size: .8rem;
+			color: var(--mid-grey);
+			margin-bottom: 10px;
+		}
+	}
+
+	// The total sits in the hole of the donut
+	.sobriety-card-chart {
+		position: relative;
+		width: 150px;
+		height: 150px;
+
+		.carbon-piechart {
+			width: 100%;
+			height: 100%;
+		}
+	}
+
+	.sobriety-card-total {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		width: 90px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+		pointer-events: none; // let the slices underneath get the hover
+
+		.sobriety-card-total-value {
+			font-size: 1.6rem;
+			font-weight: 300;
+			line-height: 1;
+			color: var(--green-50);
+		}
+
+		.sobriety-card-total-unit {
+			font-size: .65rem;
+			line-height: 1.2;
+			white-space: nowrap;
+			color: var(--mid-grey);
+		}
+
+		.sobriety-card-total-value + .sobriety-card-total-unit { margin-top: .3em; }
+	}
+
+	// Hovered slice, below the donut. Fixed height and single lines, so showing it never moves the cards below
+	.carbon-piechart-details {
+		width: 100%;
+		height: 3.8rem;
+		overflow: hidden;
+		margin-top: 8px;
+		font-size: .8rem;
+		line-height: 1.35;
+
+		p {
+			margin: 0 0 1px;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.placeholder { visibility: hidden; }
+		.metric-name { font-size: .9rem; text-transform: capitalize; }
+		.metric-percent, .metric-carbon { color: var(--mid-grey); }
+	}
+
+	// ==========================================
+	// Streamgraph
+	// ==========================================
+
+	.sobriety-stream {
+		padding: 0 20px; // room for the first and last axis labels
+	}
+
+	.sobriety-stream-plot {
+		position: relative;
+	}
+
+	.sobriety-stream-plot svg {
+		display: block;
+		width: 100%;
+		height: 320px;
+		cursor: crosshair;
+		touch-action: pan-y;
+
+		@media (max-width: 600px) { height: 220px; }
+	}
+
+	.sobriety-stream-layer {
+		stroke: var(--background-color); // thin gap between bands
+		stroke-width: 1px;
+		pointer-events: fill; // the gap of an empty band must not catch the hover
+		vector-effect: non-scaling-stroke;
+		transition: opacity 150ms ease-in-out;
+
+		&.dimmed { opacity: .35; }
+
+		&.category-data { fill: var(--blue-50); }
+		&.category-consumption { fill: var(--yellow-50); }
+		&.category-water { fill: var(--indigo-50); }
+		&.category-transport-gasoline { fill: var(--purple-50); }
+		&.category-transport-kerosene { fill: var(--purpler-50); }
+		&.category-transport-train { fill: var(--purplest-50); }
+		&.category-ai { fill: var(--red-50); }
+	}
+
+	.sobriety-stream-crosshair {
+		stroke: var(--text-color);
+		stroke-width: 1px;
+		vector-effect: non-scaling-stroke;
+		opacity: 0;
+		pointer-events: none;
+
+		&.visible { opacity: .8; }
+	}
+
+	// Hovered band, next to the cursor
+	.sobriety-stream-tooltip {
+		position: absolute;
+		top: 0;
+		left: 0;
+		padding: 6px 10px;
+		background: var(--blue-08);
+		border: 1px solid var(--blue-20);
+		border-radius: 3px;
+		font-size: .8rem;
+		white-space: nowrap;
+		color: var(--text-color);
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 100ms ease-in-out;
+		z-index: 5;
+
+		&.visible { opacity: 1; }
+	}
+
+	.sobriety-stream-tooltip, .sobriety-stream-layer-line {
+		strong { font-weight: 400; color: var(--white); }
+
+		.swatch {
+			display: inline-block;
+			width: 10px;
+			height: 10px;
+			margin-right: 6px;
+			border-radius: 2px;
+			.category-backgrounds();
+		}
+	}
+
+	.sobriety-stream-axis {
+		position: relative;
+		height: 1.6em;
+		margin-top: 6px;
+		border-top: solid 1px var(--blue-20);
+
+		span {
+			position: absolute;
+			top: 4px;
+			transform: translateX(-50%);
+			font-size: .8rem;
+			color: var(--mid-grey);
+			text-transform: capitalize;
+			white-space: nowrap;
+		}
+	}
+
+	p.sobriety-stream-period {
+		margin: 20px 0 2px;
+		height: 1.4em;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	// Hovered band under the period, same content as the tooltip. One fixed line so nothing moves
+	p.sobriety-stream-layer-line {
+		margin: 0 0 14px;
+		height: 1.4em;
+		font-size: .85rem;
+		color: var(--mid-grey);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	// Legend and readout of the hovered period: fixed slots, values change in place
+	.sobriety-stream-legend {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+		gap: 8px 20px;
+		max-width: 1000px;
+		margin: 0 auto 40px;
+	}
+
+	.sobriety-stream-legend-item {
+		display: grid;
+		grid-template-columns: 12px 1fr;
+		column-gap: 8px;
+		align-items: center;
+		font-size: .9rem;
+		opacity: .85;
+
+		.swatch {
+			width: 12px;
+			height: 12px;
+			border-radius: 2px;
+			grid-row: span 2;
+			.category-backgrounds();
+		}
+
+		.name { color: var(--text-color); }
+
+		.value {
+			font-size: .8rem;
+			color: var(--mid-grey);
+			white-space: nowrap;
+		}
+
+		&.highlighted {
+			opacity: 1;
+			.name { color: var(--white); }
+		}
+	}
+}

@@ -132,6 +132,9 @@ class Router {
 
     navigate(location, { replace = false, skipHistory = false } = {}) {
         const raw = typeof location === 'string' ? { path: location } : (location || {})
+        // An anchor (/about#sobriety-metrics) is kept in the URL and scrolled to once the page is rendered
+        const hashIndex = (raw.path || '').indexOf('#')
+        const hash = hashIndex >= 0 ? raw.path.slice(hashIndex) : (skipHistory ? window.location.hash : '')
         // The language prefix (/fr) is not part of the route: it only shows in the URL
         const path = I18n.stripLocale(this.normalizePath(raw.path || window.location.pathname))
         const query = raw.query || this.parseQuery(window.location.search)
@@ -151,7 +154,7 @@ class Router {
             // Update history
             if (!skipHistory) {
                 const state = { path: to.path, query: to.query }
-                const url = I18n.localizePath(to.fullPath)
+                const url = I18n.localizePath(to.fullPath) + hash
                 if (replace) history.replaceState(state, '', url)
                 else history.pushState(state, '', url)
             }
@@ -159,6 +162,7 @@ class Router {
             this._runCleanup()
             this._renderRoute(route || this.matchRoute('*'), to, from)
             this.currentRoute = to
+            if (hash) this._scrollToHash(hash)
         }
 
         this._runBeforeEach(to, from, proceed)
@@ -197,6 +201,15 @@ class Router {
 
     registerCleanup(fn) {
         if (typeof fn === 'function') this._cleanupFns.push(fn)
+    }
+
+    // After the scroll to top of a page change, and once the content above has had time to settle
+    _scrollToHash(hash) {
+        setTimeout(() => {
+            let target = null
+            try { target = document.querySelector(hash) } catch (e) { }
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 400)
     }
 
     _runCleanup() {
@@ -380,6 +393,7 @@ function initApp() {
         { path: '/films', component: FilmsComponent },
         { path: '/more', component: MoreComponent },
         { path: '/about', component: AboutComponent },
+        { path: '/sobriety', component: SobrietyComponent },
         { path: '/contact', component: ContactComponent },
         { path: '/andrix', component: AndrixBrandComponent },
         { path: '/cv', redirect: '/more' },

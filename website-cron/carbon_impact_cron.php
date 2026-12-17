@@ -162,7 +162,166 @@ if ($jsonContent === false) {
 
 // Write the compiled JSON structure safely to disk
 if (file_put_contents($dataPath, $jsonContent) !== false) {
-    echo "Success: External carbon-metrics-latest-data.json file generated dynamically.";
+    echo "Success: External carbon-metrics-latest-data.json file generated dynamically.\n";
 } else {
-    echo "Error: Failed to write carbon-metrics-latest-data.json file to disk.";
+    echo "Error: Failed to write carbon-metrics-latest-data.json file to disk.\n";
+}
+
+// ==========================================
+// 4. Per-week data: whole "Consumption <year>" tab, for the /sobriety page
+// ==========================================
+// Fetched separately so that a failure here (e.g. the tab of a new year not created yet) never blocks the file above.
+// Each week's carbon is its consumption times the factors of the Carbon tab (the ones used for the weekly average).
+
+$consumptionYear  = 2026;
+$consumptionRange = "'Consumption {$consumptionYear}'";
+$weeklyDataPath   = __DIR__ . '/../website/data/carbon-weekly-data.json';
+
+// Header label of each metric's column in the Consumption tab, matched without its "(unit)" suffix and case-insensitively,
+// so that inserting a column in the sheet does not shift the data
+$consumptionHeaders = [
+    'energy'                  => 'Energy',
+    'wifi'                    => 'WiFi',
+    '5g'                      => '5G',
+    'cold-water'              => 'Cold water',
+    'hot-water'               => 'Hot water',
+    'gasoline'                => 'Gasoline',
+    'kerosene'                => 'Kerosene',
+    'train-travels'           => 'Train travels',
+    'ai-engine-prompts'       => 'AI engine prompts',
+    'ai-copilot-prompts'      => 'AI Copilot prompts',
+    'ai-copilot-credits'      => 'AI Copilot credits',
+    'ai-gemini-prompts'       => 'AI Gemini prompts',
+    'ai-claude-input-tokens'  => 'AI Claude input tokens',
+    'ai-claude-output-tokens' => 'AI Claude output tokens',
+    'produced-software'       => 'Produced software',
+    'cloud-data'              => 'Cloud data',
+    'local-data'              => 'Local data'
+];
+// A week is published once it is over and this column is filled (the other columns are sometimes filled in advance)
+$weekFilledMarker = 'energy';
+
+// Raw numbers rather than the displayed text, so that the sheet's number format or locale does not matter
+$ch = curl_init("https://sheets.googleapis.com/v4/spreadsheets/{$spreadsheetId}/values/" . rawurlencode($consumptionRange)
+    . "?valueRenderOption=UNFORMATTED_VALUE");
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    "Authorization: Bearer {$accessToken}",
+    "Accept: application/json"
+]);
+$consumptionResponse = curl_exec($ch);
+curl_close($ch);
+
+$consumptionData = $consumptionResponse ? json_decode($consumptionResponse, true) : null;
+$rows = $consumptionData['values'] ?? null;
+if (!is_array($rows)) {
+    die("Error: Could not read the {$consumptionRange} tab.");
+}
+
+// Locate the header row: the one whose first cell is "Week"
+$headerRow = null;
+foreach ($rows as $row) {
+    if (isset($row[0]) && is_string($row[0]) && strcasecmp(trim($row[0]), 'Week') === 0) {
+        $headerRow = $row;
+        break;
+    }
+}
+if ($headerRow === null) {
+    die("Error: No 'Week' header row found in the {$consumptionRange} tab.");
+}
+
+$normalizeHeader = function ($label) {
+    return strtolower(trim(preg_replace('/\s*\(.*\)\s*$/', '', (string)$label)));
+};
+$columnIndexes = [];
+foreach ($headerRow as $index => $label) {
+    $columnIndexes[$normalizeHeader($label)] = $index;
+}
+$metricColumns = [];
+foreach ($consumptionHeaders as $id => $label) {
+    $key = $normalizeHeader($label);
+    if (!isset($columnIndexes[$key])) {
+        die("Error: Column '{$label}' not found in the {$consumptionRange} tab.");
+    }
+    $metricColumns[$id] = $columnIndexes[$key];
+}
+
+// Metric definitions (name, unit, factor) come from the Carbon tab, parsed above, in the same order as $metricIds
+$factorsById = [];
+$weeklyMetrics = [];
+foreach ($metrics as $metric) {
+    $factorsById[$metric['id']] = $metric['factor_to_kg_co2'];
+    $weeklyMetrics[] = [
+        "id"               => $metric['id'],
+        "name"             => $metric['name'],
+        "unit"             => $metric['unit'],
+        "factor_to_kg_co2" => $metric['factor_to_kg_co2'],
+        "factor_info"      => $metric['factor_info']
+    ];
+}
+
+// Week 1 starts on the Monday of the week holding January 1st, weeks run Monday to Sunday (see the notes atop the tab)
+$firstMonday = new DateTime("{$consumptionYear}-01-01");
+$firstMonday->modify('monday this week');
+$today = date('Y-m-d');
+
+// A number, or null for an empty or non-numeric cell
+$parseCell = function ($cell) {
+    if (is_int($cell) || is_float($cell)) return (float)$cell;
+    $text = trim((string)$cell);
+    return is_numeric($text) ? (float)$text : null;
+};
+
+$weeks = [];
+foreach ($rows as $row) {
+    $weekNumber = $parseCell($row[0] ?? '');
+    if ($weekNumber === null || floor($weekNumber) != $weekNumber || $weekNumber < 1 || $weekNumber > 53) continue;
+    $weekNumber = (int)$weekNumber;
+
+    $start = clone $firstMonday;
+    $start->modify('+' . (($weekNumber - 1) * 7) . ' days');
+    $end = clone $start;
+    $end->modify('+6 days');
+
+    // Skip the week in progress, the weeks to come, and the weeks not filled yet
+    if ($end->format('Y-m-d') >= $today) continue;
+    if ($parseCell($row[$metricColumns[$weekFilledMarker]] ?? '') === null) continue;
+
+    $values = [];
+    $carbons = [];
+    $total = 0.0;
+    foreach ($metricColumns as $id => $columnIndex) {
+        $value = $parseCell($row[$columnIndex] ?? '') ?? 0.0; // An empty cell counts as no consumption
+        $carbon = $value * ($factorsById[$id] ?? 0.0);
+        $values[$id] = $value;
+        $carbons[$id] = $carbon;
+        $total += $carbon;
+    }
+
+    $weeks[] = [
+        "week"            => $weekNumber,
+        "start"           => $start->format('Y-m-d'),
+        "end"             => $end->format('Y-m-d'),
+        "total_carbon_kg" => $total,
+        "values"          => $values,
+        "carbon_kg"       => $carbons
+    ];
+}
+
+$weeklyJson = json_encode([
+    "year"         => $consumptionYear,
+    "last_updated" => $today,
+    "metrics"      => $weeklyMetrics,
+    "weeks"        => $weeks
+], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+if ($weeklyJson === false) {
+    die("Error: Failed to serialize the weekly data into JSON.");
+}
+
+if (file_put_contents($weeklyDataPath, $weeklyJson) !== false) {
+    echo "Success: carbon-weekly-data.json generated with " . count($weeks) . " weeks.";
+} else {
+    echo "Error: Failed to write carbon-weekly-data.json file to disk.";
 }

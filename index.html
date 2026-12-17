@@ -581,7 +581,7 @@
 		-->
 
 		<!-- Digital Sobriety (automated data pipeline) -->
-		<div class="title-block">
+		<div class="title-block" id="sobriety-metrics">
 			<geom base-sides="0"></geom>
 			<h1 data-i18n="about.sobriety-metrics">Sobriety metrics</h1>
 		</div>
@@ -609,6 +609,7 @@
 				<br/>
 				<p data-i18n="about.weekly-2026-metrics-average" class="metrics-note">Weekly 2026 metrics average</p>
 				<p class="discrete"><em id="carbon-last-update" data-i18n-skip>Last update: --</em></p>
+				<p class="carbon-cta"><a data-i18n="about.see-it-week-by-week" href="/sobriety" data-route>See it week by week <span class="fa fa-long-arrow-right"></span></a></p>
 			</div>
 		</div>
 
@@ -893,6 +894,86 @@
 			</div>
 		</div>
 
+	</div>
+</template>
+
+<template id="sobriety-template">
+	<div id="sobriety">
+		<vue-title data-i18n-attr="title:sobriety.alex-andrix-sobriety" title="Alex Andrix | Sobriety"></vue-title>
+		<div class="page-banner" data-y-pos="50"></div>
+
+		<div class="title-block">
+			<geom base-sides="0"></geom>
+			<h1 data-i18n="sobriety.sobriety-2026">Sobriety 2026</h1>
+		</div>
+
+		<div class="page-content sobriety-content">
+			<p data-i18n="sobriety.intro" class="sobriety-intro">Carbon footprint of all activity since January, week by week.<br/>Hover a chart for details.</p>
+
+			<div class="sobriety-globals">
+				<div class="carbon-total-footprint">
+					<span class="fa fa-leaf carbon-total-icon"></span>
+					<div class="carbon-total-value-group">
+						<span id="sobriety-total-value" class="carbon-total-value">--</span>
+						<span id="sobriety-total-unit" class="carbon-total-unit" data-i18n-skip>kg eqCO2</span>
+					</div>
+				</div>
+				<div class="carbon-total-footprint">
+					<span class="fa fa-leaf carbon-total-icon"></span>
+					<div class="carbon-total-value-group">
+						<span id="sobriety-average-value" class="carbon-total-value">--</span>
+						<span data-i18n="sobriety.kg-eqco2-per-week-on-average" class="carbon-total-unit">kg eqCO2 / week<br/>on average</span>
+					</div>
+				</div>
+			</div>
+
+			<div class="radios sobriety-view-switch">
+				<button data-i18n="sobriety.per-week" type="button" class="radio active" data-view="weeks" aria-pressed="true"><span class="fa"></span>Per week</button>
+				<button data-i18n="sobriety.per-month" type="button" class="radio" data-view="months" aria-pressed="false"><span class="fa"></span>Per month</button>
+			</div>
+
+			<div id="sobriety-grid" class="sobriety-grid"></div>
+		</div>
+
+		<div class="title-block">
+			<geom base-sides="4" rotate="true"></geom>
+			<h1 data-i18n="sobriety.evolution">Evolution</h1>
+		</div>
+
+		<div class="page-content sobriety-content">
+			<p data-i18n="sobriety.stream-intro" class="sobriety-intro">Each band is a type of consumption, its thickness is its carbon at that time.</p>
+
+			<!-- Same view switch as above the donuts: both stay in sync (see SobrietyComponent.render) -->
+			<div class="radios sobriety-view-switch sobriety-view-switch-stream">
+				<button data-i18n="sobriety.per-week" type="button" class="radio active" data-view="weeks" aria-pressed="true"><span class="fa"></span>Per week</button>
+				<button data-i18n="sobriety.per-month" type="button" class="radio" data-view="months" aria-pressed="false"><span class="fa"></span>Per month</button>
+			</div>
+
+			<div class="radios sobriety-stream-switch">
+				<button data-i18n="sobriety.kg-eqco2" type="button" class="radio active" data-mode="kg" aria-pressed="true"><span class="fa"></span>kg eqCO2</button>
+				<button data-i18n="sobriety.share" type="button" class="radio" data-mode="share" aria-pressed="false"><span class="fa"></span>Share</button>
+			</div>
+
+			<!-- Only with kg eqCO2: hidden, not removed, in Share so that the chart doesn't move -->
+			<div class="sobriety-log-toggle-row">
+				<button data-i18n-attr="title:sobriety.height-on-a-logarithmic-scale-to" data-i18n="sobriety.log-scale" type="button" class="sobriety-log-toggle available" aria-pressed="false" title="Height on a logarithmic scale, to compare small and huge weeks. Bands keep their true share."><span class="fa fa-toggle-off"></span> Log scale</button>
+			</div>
+
+			<div class="sobriety-stream">
+				<div class="sobriety-stream-plot">
+					<svg id="sobriety-stream-svg" viewBox="0 0 1000 300" preserveAspectRatio="none"></svg>
+					<div id="sobriety-stream-tooltip" class="sobriety-stream-tooltip" data-i18n-skip></div>
+				</div>
+				<div id="sobriety-stream-axis" class="sobriety-stream-axis"></div>
+				<p id="sobriety-stream-period" class="sobriety-stream-period" data-i18n-skip>&nbsp;</p>
+				<p id="sobriety-stream-layer" class="sobriety-stream-layer-line" data-i18n-skip>&nbsp;</p>
+				<div id="sobriety-stream-legend" class="sobriety-stream-legend"></div>
+			</div>
+
+			<p class="discrete"><em id="sobriety-last-update" data-i18n-skip>Last update: --</em></p>
+
+			<p class="carbon-cta"><a data-i18n="sobriety.back-to-the-yearly-overview" href="/about#sobriety-metrics" data-route><span class="fa fa-long-arrow-left"></span> Back to yearly overview</a></p>
+		</div>
 	</div>
 </template>
 
@@ -4891,7 +4972,7 @@
 				&nbsp;ANDRIX ® 2026
 			</p>
 		</div>
-		<p class="version" data-i18n-skip>v5.4</p>
+		<p class="version" data-i18n-skip>v5.5</p>
 	</div>
 
 	<!-- Artwork detail container for Gallery (has to be here for CSS reasons) -->
@@ -4994,7 +5075,9 @@
 <script type="text/javascript" src="/components/more.js"></script>
 <script type="text/javascript" src="/components/gallery.js"></script>
 <script type="text/javascript" src="/components/events.js"></script>
+<script type="text/javascript" src="/js/carbon.js"></script>
 <script type="text/javascript" src="/components/about.js"></script>
+<script type="text/javascript" src="/components/sobriety.js"></script>
 <script type="text/javascript" src="/components/contact.js"></script>
 <script type="text/javascript" src="/components/not-found.js"></script>
 <script type="text/javascript" src="/js/jAntispam.js"></script>

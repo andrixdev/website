@@ -5,7 +5,7 @@
 		<xhtml:link rel="alternate" hreflang="en" href="https://alexandrix.com/" />
 		<xhtml:link rel="alternate" hreflang="fr" href="https://alexandrix.com/fr" />
 		<xhtml:link rel="alternate" hreflang="x-default" href="https://alexandrix.com/" />
-		<lastmod>2026-04-24T00:00:00+00:00</lastmod>
+		<lastmod>2026-12-17T00:00:00+00:00</lastmod>
 		<priority>1.0</priority>
 	</url>
 	<url>
@@ -45,7 +45,15 @@
 		<xhtml:link rel="alternate" hreflang="en" href="https://alexandrix.com/about" />
 		<xhtml:link rel="alternate" hreflang="fr" href="https://alexandrix.com/fr/about" />
 		<xhtml:link rel="alternate" hreflang="x-default" href="https://alexandrix.com/about" />
-		<lastmod>2026-04-24T00:00:00+00:00</lastmod>
+		<lastmod>2026-12-17T00:00:00+00:00</lastmod>
+		<priority>0.9</priority>
+	</url>
+	<url>
+		<loc>https://alexandrix.com/sobriety</loc>
+		<xhtml:link rel="alternate" hreflang="en" href="https://alexandrix.com/sobriety" />
+		<xhtml:link rel="alternate" hreflang="fr" href="https://alexandrix.com/fr/sobriety" />
+		<xhtml:link rel="alternate" hreflang="x-default" href="https://alexandrix.com/sobriety" />
+		<lastmod>2026-12-17T00:00:00+00:00</lastmod>
 		<priority>0.9</priority>
 	</url>
 	<url>
